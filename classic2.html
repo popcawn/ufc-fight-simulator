@@ -69,6 +69,18 @@
   .verdict-box.pass{background:rgba(226,59,59,.08); border-color:rgba(226,59,59,.5);} .verdict-box.pass .vh{color:var(--redt);}
   .verdict-box.caution, .verdict-box.lean{background:rgba(212,168,67,.10); border-color:rgba(212,168,67,.55);}
   .verdict-box.caution .vh, .verdict-box.lean .vh{color:var(--gold);}
+  /* track record of bets like each side (2026-12-07) */
+  .vtr{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  @media (max-width:640px){ .vtr{grid-template-columns:1fr;} }
+  .vtrb{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
+  .vtrb h4{margin:0 0 2px; font-size:12.5px; color:var(--text);} .vtrb h4 .a{color:var(--redt);} .vtrb h4 .b{color:var(--bluet);}
+  .vtrb .sub{font-size:11.5px; color:var(--dim); margin-bottom:6px;}
+  .vtrb table{width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums;}
+  .vtrb th{font-weight:600; color:var(--dim); text-align:right; padding:3px 4px; border-bottom:1px solid var(--line);} .vtrb th:first-child{text-align:left;}
+  .vtrb td{text-align:right; padding:4px; color:var(--text);} .vtrb td:first-child{text-align:left; color:var(--dim);}
+  .vtrb tr.now td{background:rgba(255,255,255,.04);} .vtrb tr.now td:first-child{color:var(--text);}
+  .vtrb .pos{color:var(--green); font-weight:700;} .vtrb .neg{color:var(--redt); font-weight:700;} .vtrb .flat{color:var(--text); font-weight:700;}
+  .vtrb .pm{color:var(--dim); font-weight:400; font-size:11px;} .vtrb .read{margin-top:6px; font-size:12px; color:var(--text);}
 
   /* tabs */
   .tabs{display:flex; gap:4px; margin-top:14px; border-bottom:1px solid var(--line);}
@@ -3441,8 +3453,52 @@ function computeVerdict(){
   if(v.status === "none"){ box.className = "verdict-box hidden"; box.innerHTML = ""; return; }
   box.className = "verdict-box " + v.status;
   // a headline and one line on screen; the full reasoning (and the test numbers) open under "Why"
-  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span><details><summary>Why</summary>${v.body}</details>`;
+  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span><details><summary>Why</summary>${trackRecordHTML(entered) || v.body}</details>`;
   if(v.bestIndex != null){ const r = $("row"+v.bestIndex); if(r) r.classList.add("rec"); }
+}
+// ---- TRACK RECORD (2026-12-07, user: "put this data in the sims matchups drop down box ... include numbers for the opponent";
+// "remove the extra wording/fluff"): once both moneylines are in, "Why" shows, for each fighter, how bets in the same spot did --
+// same price band x same model edge (Classic 2.0's chance x the price - 1) -- if bet the Sunday before, the Tuesday of fight week or
+// fight day. Every side of every test fight 2023 - Oct 2026 (both fighters 4+ UFC fights), best DraftKings/FanDuel price, $1 a bet.
+// Built by ufc-data/v2/tests/side-table.mjs (writes side-table.json; paste it here to refresh). Cell = [bets, wins, return %, ± %].
+const SIDE_TABLE = {"made":"2026-12-07","span":"2023 - Oct 2026","price":"best of DraftKings/FanDuel","pb":["-300 or shorter","-200 to -299","-150 to -199","-101 to -149","+100 to +149","+150 to +199","+200 to +299","+300 and longer"],"eb":["below -25%","-25% to -10%","-10% to 0%","0% to +15%","+15% to +25%","+25% to +35%","+35% to +50%","+50% or more"],"t":{"sunday":{"3|0":[55,22,-28.1,12],"4|6":[19,13,55.4,25],"3|1":[74,35,-15.8,10],"3|3":[58,38,20.1,12],"4|0":[25,7,-36.4,21],"3|4":[20,15,35.4,18],"0|0":[39,35,11.2,6],"7|7":[56,7,-39.3,22],"0|1":[75,63,4,5],"5|3":[48,18,1.9,19],"2|2":[52,29,-12.8,11],"1|3":[31,22,-0.3,12],"5|1":[21,6,-24.4,27],"4|3":[59,28,7.3,15],"3|2":[39,23,6.4,14],"4|2":[32,14,-4.8,19],"1|1":[95,65,-3.8,7],"6|3":[31,8,-17.6,26],"6|5":[19,5,-16.8,33],"5|2":[21,12,50.9,29],"7|1":[2,0,-100,0],"0|3":[9,9,26.1,3],"2|1":[56,32,-10,11],"5|5":[24,13,46.8,28],"4|4":[35,12,-25.7,18],"1|0":[61,45,3.8,8],"5|7":[24,9,5.6,28],"1|2":[43,26,-13.7,11],"4|1":[45,14,-29.9,16],"2|0":[51,29,-10.7,11],"0|2":[37,29,-2.6,9],"7|2":[8,3,60,79],"2|3":[41,29,11,11],"5|4":[26,12,25.8,27],"5|0":[28,9,-15.3,24],"2|4":[14,7,-21.6,22],"6|7":[39,7,-40.8,21],"7|6":[16,4,21.9,55],"4|5":[41,20,6.2,17],"6|6":[35,6,-43.7,21],"6|4":[20,4,-35.8,30],"5|6":[34,10,-20.4,21],"3|6":[4,2,-3.5,56],"7|3":[9,1,-46.7,53],"3|5":[11,7,17.3,28],"6|2":[11,4,16.4,49],"6|1":[14,5,15.4,43],"6|0":[14,0,-100,0],"4|7":[6,2,-19.8,51],"7|5":[6,1,-18.3,82],"7|4":[7,2,54.3,100],"2|5":[4,4,57.3,2],"1|4":[2,2,44,5],"7|0":[3,0,-100,0],"0|4":[1,1,32,0]},"tuesday":{"4|2":[34,17,12,20],"3|2":[35,18,-6.9,16],"3|0":[57,22,-29.9,12],"4|5":[38,20,17.7,18],"3|1":[74,34,-18.9,10],"3|3":[63,46,32.7,10],"4|0":[31,10,-24.7,20],"3|4":[19,14,34.7,19],"0|0":[46,38,2.2,7],"7|7":[64,11,-11.2,25],"0|1":[84,70,2.3,5],"5|3":[46,19,12.2,20],"2|2":[47,26,-13.2,12],"4|1":[46,16,-23.3,16],"1|3":[30,20,-6.4,12],"6|1":[15,5,7.7,41],"4|3":[66,32,7.1,14],"1|1":[98,64,-8.6,7],"6|3":[38,7,-40.9,20],"6|4":[18,3,-44.7,30],"2|0":[44,28,0,12],"4|7":[4,3,75.5,59],"7|2":[5,1,-18,82],"0|2":[41,34,2.3,7],"1|0":[62,44,0.6,8],"5|6":[28,6,-42.4,21],"5|7":[18,6,-8.6,31],"2|1":[61,40,3,10],"4|4":[37,12,-29.3,17],"1|2":[52,32,-12.8,10],"6|7":[52,14,-12,20],"5|1":[19,5,-26.7,29],"2|3":[33,23,9.1,13],"6|5":[23,7,-4.8,31],"5|4":[28,12,19.3,27],"2|5":[3,2,6.3,53],"4|6":[16,8,9.9,28],"7|6":[21,3,-26.2,41],"5|2":[26,12,25.8,27],"6|6":[34,5,-51.8,20],"5|5":[22,12,47,29],"3|6":[5,3,11.2,46],"7|3":[13,3,10.8,59],"3|5":[15,9,10.3,24],"6|2":[12,5,37.9,49],"5|0":[20,5,-31.1,27],"2|4":[12,7,-9.2,23],"6|0":[12,0,-100,0],"0|3":[10,10,26.7,2],"7|5":[5,2,109,128],"1|4":[4,3,8.5,36],"7|1":[2,0,-100,0],"7|0":[4,0,-100,0],"7|4":[4,0,-100,0]},"fightday":{"4|3":[62,24,-14.9,14],"3|1":[78,40,-8.7,10],"3|0":[47,20,-23.2,13],"4|5":[28,12,-6.5,21],"4|1":[55,22,-11.7,15],"3|3":[74,48,18,10],"0|0":[53,46,6.5,6],"7|7":[82,11,-25.7,22],"0|1":[86,71,1.2,5],"5|3":[55,16,-20,17],"2|2":[35,24,7.7,13],"1|2":[47,31,-5.1,10],"6|1":[14,7,61.8,45],"2|1":[74,47,-0.4,9],"6|6":[20,6,0.2,35],"7|2":[5,0,-100,0],"0|2":[45,38,4.5,7],"1|0":[50,35,-0.8,9],"5|6":[35,11,-15.6,21],"4|4":[41,15,-18,17],"5|7":[20,6,-14.6,30],"5|4":[32,14,19.6,24],"6|7":[46,10,-25.7,21],"5|1":[18,5,-25.6,29],"2|3":[34,19,-12.4,14],"6|5":[21,3,-56.4,24],"1|1":[94,60,-10.3,7],"4|0":[35,10,-35.9,17],"2|5":[3,2,7.3,54],"2|0":[38,24,-0.5,13],"6|3":[32,9,-6.7,27],"7|5":[10,4,96,81],"5|5":[25,12,34.4,29],"4|2":[28,12,-6,21],"6|2":[8,3,21.3,59],"5|2":[27,13,28.7,26],"3|4":[26,18,25.6,17],"4|6":[16,11,49.8,26],"3|2":[47,26,0.4,13],"7|3":[14,2,-37.1,43],"6|4":[19,6,3.4,36],"1|3":[31,22,0.6,12],"2|4":[8,5,0.8,30],"3|5":[14,9,17.9,24],"7|6":[15,3,7.3,59],"5|0":[15,5,-10.7,34],"7|1":[6,0,-100,0],"6|0":[13,0,-100,0],"0|3":[9,9,27.3,2],"4|7":[6,3,13.7,51],"7|4":[5,2,123,137],"1|4":[3,3,42.3,2],"3|6":[1,0,-100,0],"7|0":[3,0,-100,0]}}};
+const TR_WHEN = [["sunday", "Sunday before"], ["tuesday", "Tuesday of fight week"], ["fightday", "Fight day"]];
+const trBand = (B, x) => B.findIndex(([a, b]) => x >= a && x < b);
+const TR_PB = [[1, 4/3], [4/3, 1.5], [1.5, 5/3], [5/3, 2], [2, 2.5], [2.5, 3], [3, 4], [4, 99]];
+const TR_EB = [[-9, -0.25], [-0.25, -0.10], [-0.10, 0], [0, 0.15], [0.15, 0.25], [0.25, 0.35], [0.35, 0.5], [0.5, 99]];
+const decAm = d => d >= 2 ? "+" + Math.round((d - 1) * 100) : "−" + Math.round(100 / (d - 1));
+const trPct = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + "%";
+const trMinus = t => String(t).replace(/-/g, "−");
+// which betting time is next, from the fight's start in odds.json (no highlight for a made-up matchup)
+function trNow(){
+  if(!OPP || !OPP.fights || !calcA || !calcB) return null;
+  const a = oppKey(calcA.name), b = oppKey(calcB.name);
+  const f = Object.values(OPP.fights).find(x => x && x.t && [oppKey(x.a), oppKey(x.b)].sort().join("|") === [a, b].sort().join("|"));
+  if(!f) return null; const days = (Date.parse(f.t) - Date.now()) / 864e5;
+  return days < 0 ? null : days > 5 ? "sunday" : days > 2 ? "tuesday" : "fightday";   // nearest of 6 days / 4 days / fight day
+}
+function trBox(F, cls, e){
+  const p = trBand(TR_PB, e.dec), q = trBand(TR_EB, e.ev); if(p < 0 || q < 0) return "";
+  const now = trNow(), cells = TR_WHEN.map(([w, lab]) => [w, lab, SIDE_TABLE.t[w][p + "|" + q]]);
+  const rows = cells.map(([w, lab, c]) => { const nowTag = w === now ? " ◂ now" : "";
+    if(!c || c[0] < 15) return `<tr${w === now ? ' class="now"' : ""}><td>${lab}${nowTag}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
+    const cl = c[2] <= -10 ? "neg" : c[2] >= 10 ? "pos" : "flat";
+    return `<tr${w === now ? ' class="now"' : ""}><td>${lab}${nowTag}</td><td>${c[0]}</td><td>${c[1]}-${c[0] - c[1]}</td><td class="${cl}">${trPct(c[2])} <span class="pm">±${c[3]}</span></td></tr>`; }).join("");
+  const ok = cells.map(x => x[2]).filter(c => c && c[0] >= 15), r = ok.map(c => c[2]);
+  const read = !ok.length ? "Too few past bets like this to tell."
+    : r.every(x => x <= -10) ? `Lost at every betting time — <b>not a bet</b>.`
+    : r.every(x => x >= 10) ? `Made money at every betting time.`
+    : r.every(x => Math.abs(x) < 10) ? `About break-even — no edge either way.`
+    : `Mixed — depends on when it was bet.`;
+  return `<div class="vtrb"><h4><span class="${cls}">${F.name}</span> ${decAm(e.dec)} · model edge ${e.ev >= 0 ? "+" : "−"}${Math.abs(Math.round(e.ev * 100))}%</h4>` +
+    `<div class="sub">Bets priced ${trMinus(SIDE_TABLE.pb[p])} with a ${trMinus(SIDE_TABLE.eb[q])} edge</div>` +
+    `<table><tr><th>Bet placed</th><th>Bets</th><th>Record</th><th>Return</th></tr>${rows}</table><div class="read">${read}</div></div>`;
+}
+function trackRecordHTML(entered){
+  const a = entered.find(e => e.i === 0), b = entered.find(e => e.i === 1); if(!a || !b || !calcA || !calcB) return "";
+  if(Math.min(calcA.w + calcA.l, calcB.w + calcB.l) < 4) return "";   // the test only had fights where both had 4+ UFC fights -> old text
+  const h = trBox(calcA, "a", a) + trBox(calcB, "b", b);
+  return h ? `<div class="vtr">${h}</div>` : "";
 }
 // probability -> American moneyline, rounded to the nearest 5 like a sportsbook
 const amOdds = p => {
