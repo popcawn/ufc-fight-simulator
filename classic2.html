@@ -3471,12 +3471,18 @@ const decAm = d => d >= 2 ? "+" + Math.round((d - 1) * 100) : "−" + Math.round
 const trPct = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + "%";
 const trMinus = t => String(t).replace(/-/g, "−");
 // which betting time is next, from the fight's start in odds.json (no highlight for a made-up matchup)
-function trNow(){
+function trNow(nowMs){
   if(!OPP || !OPP.fights || !calcA || !calcB) return null;
   const a = oppKey(calcA.name), b = oppKey(calcB.name);
-  const f = Object.values(OPP.fights).find(x => x && x.t && [oppKey(x.a), oppKey(x.b)].sort().join("|") === [a, b].sort().join("|"));
-  if(!f) return null; const days = (Date.parse(f.t) - Date.now()) / 864e5;
-  return days < 0 ? null : days > 5 ? "sunday" : days > 2 ? "tuesday" : "fightday";   // nearest of 6 days / 4 days / fight day
+  const now0 = nowMs == null ? Date.now() : nowMs, pair = [a, b].sort().join("|");
+  const f = Object.values(OPP.fights).filter(x => x && x.t && Date.parse(x.t) > now0 - 864e5 && [oppKey(x.a), oppKey(x.b)].sort().join("|") === pair)
+    .sort((x, y) => Date.parse(x.t) - Date.parse(y.t))[0];   // the next meeting (an old one between the same two is skipped)
+  if(!f) return null;
+  // calendar days to the fight in your own time zone (2026-12-07, user: "its monday" -- the Sunday price is gone by then):
+  // 6+ days out (the Sunday before, or earlier) = Sunday before · 1-5 days out (Mon-Fri) = Tuesday of fight week · the day itself = fight day
+  const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const days = Math.round((day(Date.parse(f.t)) - day(nowMs == null ? Date.now() : nowMs)) / 864e5);
+  return days < 0 ? null : days >= 6 ? "sunday" : days >= 1 ? "tuesday" : "fightday";
 }
 function trBox(F, cls, e){
   const p = trBand(TR_PB, e.dec), q = trBand(TR_EB, e.ev); if(p < 0 || q < 0) return "";
