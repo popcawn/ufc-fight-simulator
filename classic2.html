@@ -70,7 +70,7 @@
   .verdict-box.caution, .verdict-box.lean{background:rgba(212,168,67,.10); border-color:rgba(212,168,67,.55);}
   .verdict-box.caution .vh, .verdict-box.lean .vh{color:var(--gold);}
   /* track record of bets like each side (2026-12-07) */
-  .vtr{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  .vtr{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;}
   @media (max-width:640px){ .vtr{grid-template-columns:1fr;} }
   .vtrb{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
   .vtrb h4{margin:0 0 2px; font-size:12.5px; color:var(--text);} .vtrb h4 .a{color:var(--redt);} .vtrb h4 .b{color:var(--bluet);}
@@ -3453,7 +3453,8 @@ function computeVerdict(){
   if(v.status === "none"){ box.className = "verdict-box hidden"; box.innerHTML = ""; return; }
   box.className = "verdict-box " + v.status;
   // a headline and one line on screen; the full reasoning (and the test numbers) open under "Why"
-  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span><details><summary>Why</summary>${trackRecordHTML(entered) || v.body}</details>`;
+  const tr = trackRecordHTML(entered);   // (2026-12-07, user: "have it autoexpanded, no need for drop down") boxes shown open; the old text keeps its Why toggle
+  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span>` + (tr || `<details><summary>Why</summary>${v.body}</details>`);
   if(v.bestIndex != null){ const r = $("row"+v.bestIndex); if(r) r.classList.add("rec"); }
 }
 // ---- TRACK RECORD (2026-12-07, user: "put this data in the sims matchups drop down box ... include numbers for the opponent";
