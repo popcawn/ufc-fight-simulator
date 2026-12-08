@@ -3535,12 +3535,16 @@ function distRecordHTML(entered){
   const ok = [], rows = list.map(([lab, k], j) => { const c = DIST_TABLE.t[k], tr = j === best ? '<tr class="now">' : "<tr>"; if(j === best) lab += " ◂ closest match";
     if(!c || c[0] < 15) return `${tr}<td>${lab}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
     ok.push(c); return `${tr}<td>${lab}</td><td>${c[0]}</td><td>${cell(c[1], c[0] - c[1], c[2], c[3])}</td><td>${cell(c[0] - c[1], c[1], c[4], c[5])}</td></tr>`; }).join("");
-  const ins = ok.map(c => c[2]), lng = ok.map(c => c[4]), luck = (I, J) => ok.some(c => Math.abs(c[I]) < c[J]) ? " — but inside its ± (could be luck)" : "";
-  const read = !ok.length ? "Too few past fights like this to tell."
-    : ins.every(x => x <= 0) && lng.every(x => x <= 0) ? `Both sides lost in every match — <b>not a bet</b>.`
-    : ins.every(x => x > 0) && lng.every(x => x <= 0) ? `Ends inside made money in every match${luck(2, 3)}.`
-    : lng.every(x => x > 0) && ins.every(x => x <= 0) ? `Goes the distance made money in every match${luck(4, 5)}.`
-    : `Mixed — neither side won in every match.`;
+  // (2026-12-08, user: "say skip if theres absolutely nothing to pull from") the bottom line reads the CLOSEST MATCH row with the
+  // Both-Sides rules: both sides lost (or both made money, or too few fights) = skip; else name the side that made money,
+  // flagged when it is inside its ± and whether it also held in every row above
+  const cm = best >= 0 ? DIST_TABLE.t[list[best][1]] : null, pos = (r, s) => `${trPct(r)}${r < s ? " — inside its ± (could be luck)" : ""}`;
+  const allUp = I => ok.every(c => c[I] > 0) ? ", and in every row" : "";
+  const read = !cm ? "Too few past fights like this — <b>skip</b>."
+    : cm[2] <= 0 && cm[4] <= 0 ? "Closest match: both sides lost — <b>skip</b>."
+    : cm[2] > 0 && cm[4] > 0 ? "Closest match: both sides made money — no clear side, <b>skip</b>."
+    : cm[2] > 0 ? `Closest match: ends inside made money, ${pos(cm[2], cm[3])}${allUp(2)}.`
+    : `Closest match: goes the distance made money, ${pos(cm[4], cm[5])}${allUp(4)}.`;
   return `<div class="vtr"><div class="vtrb vtrd"><h4>Distance · goes the distance ${decAm(g.dec)} / ends inside ${decAm(n.dec)} · books give ${(mk * 100).toFixed(1)}% to go the distance</h4>` +
     `<div class="sub">Past fights like this, 2021–26, at over/under ${R === 5 ? "4.5" : "2.5"} rounds (the closest bet with price history), $1 a bet. Each + row keeps the row above and adds one more thing this fight shares.</div>` +
     `<table><tr><th>Past fights like this</th><th>Fights</th><th>Ends inside</th><th>Goes the distance</th></tr>${rows}</table><div class="read">${read}</div>` +
