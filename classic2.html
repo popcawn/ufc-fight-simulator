@@ -80,6 +80,7 @@
   .vtrb td{text-align:right; padding:4px; color:var(--text);} .vtrb td:first-child{text-align:left; color:var(--dim);}
   .vtrb tr.now td{background:rgba(255,255,255,.04);} .vtrb tr.now td:first-child{color:var(--text);}
   .vtrb .pos{color:var(--green); font-weight:700;} .vtrb .neg{color:var(--redt); font-weight:700;} .vtrb .flat{color:var(--text); font-weight:700;}
+  .vtr .vtrd{grid-column:1/-1;} .vtrd td .rec{display:block; color:var(--dim); font-weight:400;}
   .vtrb .pm{color:var(--dim); font-weight:400; font-size:11px;} .vtrb .read{margin-top:6px; font-size:12px; color:var(--text);}
 
   /* tabs */
@@ -3454,7 +3455,7 @@ function computeVerdict(){
   box.className = "verdict-box " + v.status;
   // a headline and one line on screen; the full reasoning (and the test numbers) open under "Why"
   const tr = trackRecordHTML(entered);   // (2026-12-07, user: "have it autoexpanded, no need for drop down") boxes shown open; the old text keeps its Why toggle
-  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span>` + (tr || `<details><summary>Why</summary>${v.body}</details>`);
+  box.innerHTML = `<span class="vh">${v.title}</span><span class="vline">${v.short}</span>` + (tr || `<details><summary>Why</summary>${v.body}</details>`) + distRecordHTML(entered);
   if(v.bestIndex != null){ const r = $("row"+v.bestIndex); if(r) r.classList.add("rec"); }
 }
 // ---- TRACK RECORD (2026-12-07, user: "put this data in the sims matchups drop down box ... include numbers for the opponent";
@@ -3508,6 +3509,38 @@ function trackRecordHTML(entered){
   if(Math.min(calcA.w + calcA.l, calcB.w + calcB.l) < 4) return "";   // the test only had fights where both had 4+ UFC fights -> old text
   const h = trBox(calcA, "a", a) + trBox(calcB, "b", b);
   return h ? `<div class="vtr">${h}</div>` : "";
+}
+// ---- DISTANCE TRACK RECORD (2026-12-08, user: "put that data in aswell, per fight in the box when distance odds are typed in"):
+// once both distance rows (Goes the distance + Ends inside) have prices, the box shows how past fights like this went for each
+// side -- same books' goes-long band, then the same Classic v1 side, the same 2.0 side, both fighters 4+ UFC fights; plus v1's
+// edge band. History = over/under 2.5 rounds (4.5 in five-rounders), average of the books, one price per card, 2021 - Sep 2026:
+// there is no "goes the distance" price history. Built by ufc-data/v2/tests/dist-table.mjs (writes dist-table.json; paste it
+// here to refresh). Cell = [fights, ends-inside wins, ends-inside return %, ±, goes-long return %, ±], $1 a bet.
+const DIST_TABLE = {"made":"2026-12-08","span":"2021 - Sep 2026","fights":1545,"t":{"2|5":[33,11,-12.5,22,-1.6,12],"2|5|i":[33,11,-12.5,22,-1.6,12],"2|5|i|i":[26,10,1.5,26,-9.4,14],"2|5|i|i|1":[26,10,1.5,26,-9.4,14],"2|5|i|e2":[30,8,-29.4,22,8.2,12],"0|3":[355,187,-11.1,4,2.4,6],"0|3|o":[219,121,-7.7,6,-2.9,7],"0|3|o|i":[15,10,17.4,22,-33.5,25],"0|3|o|i|1":[11,8,27.5,25,-47.3,27],"0|3|o|e0":[106,59,-6.2,8,-6,10],"0|3|o|o":[204,111,-9.5,6,-0.6,8],"0|3|o|o|0":[117,66,-5.5,8,-5.2,10],"2|3":[498,177,-5.4,6,-5.2,3],"2|3|i":[402,145,-3.8,6,-6.2,4],"2|3|i|i":[283,98,-6.6,8,-4.4,4],"2|3|i|i|0":[122,41,-9.1,12,-2.8,6],"2|3|i|e2":[168,53,-15.1,10,-0.6,5],"3|3":[193,47,-12.4,11,-2.8,4],"3|3|i":[176,42,-13.4,12,-2.2,4],"3|3|i|i":[142,35,-10,13,-3.3,5],"3|3|i|i|0":[45,6,-50.9,19,11.9,7],"3|3|i|e0":[21,3,-51.9,26,11.9,10],"0|3|o|e2":[48,29,-2.1,12,-14,16],"1|5":[61,18,-38.3,12,22.2,10],"1|5|i":[59,18,-36.2,13,20.4,11],"1|5|i|i":[24,6,-47.1,19,27.9,15],"1|5|i|i|1":[24,6,-47.1,19,27.9,15],"1|5|i|e1":[24,7,-38.8,20,21.9,16],"3|3|i|o":[34,7,-27.4,25,2.2,9],"3|3|i|o|1":[27,4,-47.9,25,9.9,9],"3|3|i|e2":[114,30,-1.8,16,-5.9,5],"0|3|i":[136,66,-16.7,7,10.9,9],"0|3|i|o":[99,48,-17.4,9,11.7,11],"0|3|i|o|1":[50,22,-26.3,12,22.1,16],"0|3|i|e0":[100,51,-12.7,9,4.8,11],"1|3":[349,152,-8,6,-3.2,5],"1|3|o":[112,48,-10.7,10,-1.6,8],"1|3|o|o":[86,33,-19.3,11,6.4,9],"1|3|o|o|1":[33,11,-30,18,14.3,14],"1|3|o|e0":[84,34,-16.1,11,2.1,9],"1|3|i":[237,104,-6.8,7,-4,6],"1|3|i|o":[106,39,-23.2,10,8.8,8],"1|3|i|o|0":[51,19,-22.3,14,8.8,12],"1|3|i|e1":[71,29,-14.2,12,1.6,10],"2|3|o":[96,32,-12.1,13,-1.3,7],"2|3|o|o":[69,23,-12.1,15,-1.2,8],"2|3|o|o|0":[49,19,2.9,19,-9,10],"2|3|o|e0":[83,27,-13.7,14,-0.6,8],"2|3|o|o|1":[20,4,-48.9,23,17.7,14],"2|3|i|i|1":[161,57,-4.6,10,-5.5,6],"2|3|i|o":[119,47,2.9,12,-10.4,7],"2|3|i|o|0":[57,19,-11.9,17,-1.9,9],"2|3|i|e0":[115,47,7.7,12,-12.6,7],"2|3|i|e1":[119,45,1.2,12,-7.8,7],"1|3|i|i":[131,65,6.5,9,-14.3,7],"1|3|i|i|1":[82,41,8,12,-14.9,9],"1|3|i|e2":[37,21,23.1,18,-27,14],"1|5|i|o":[35,12,-28.8,17,15.3,14],"1|5|i|o|1":[33,11,-30.3,17,16.9,15],"1|5|i|e0":[12,4,-32.7,29,19.8,26],"2|3|i|o|1":[62,28,16.5,16,-18.2,10],"0|3|i|o|0":[49,26,-8.3,12,1.1,16],"0|3|i|e1":[32,12,-35.3,15,37.6,19],"1|3|i|e0":[129,54,-11.3,9,-0.4,7],"3|3|i|i|1":[97,29,8.9,17,-10.3,6],"1|3|o|o|0":[53,22,-12.6,14,1.5,12],"2|3|o|i":[27,9,-12.1,25,-1.5,14],"2|3|o|i|1":[13,5,-0.8,36,-9.8,21],"3|3|i|e1":[41,9,-25.7,22,0.9,8],"0|3|i|i":[37,18,-14.8,15,8.6,18],"0|3|i|i|0":[18,7,-30.8,21,29.6,25],"2|3|o|e1":[12,5,6.5,38,-9.6,23],"0|5":[38,23,3.6,14,-14.8,18],"0|5|i":[32,18,-4,15,-8.8,19],"0|5|i|o":[24,13,-6.8,18,-2.9,22],"0|5|i|o|1":[23,12,-9.3,19,1.3,23],"0|5|i|e0":[16,9,-3,22,-6.2,28],"1|3|i|o|1":[55,20,-24,14,8.8,11],"1|3|i|i|0":[49,24,3.9,15,-13.3,12],"1|5|o":[2,0,-100,0,74,4],"1|5|o|o":[2,0,-100,0,74,4],"1|5|o|o|1":[2,0,-100,0,74,4],"1|5|o|e0":[2,0,-100,0,74,4],"3|3|o":[17,5,-2.3,38,-8.5,15],"3|3|o|o":[6,2,11,70,-13.8,27],"3|3|o|o|0":[2,0,-100,0,30.4,2],"3|3|o|e0":[17,5,-2.3,38,-8.5,15],"2|5|i|o":[7,1,-64.5,35,27.4,21],"2|5|i|o|1":[7,1,-64.5,35,27.4,21],"2|5|i|e0":[1,1,148.3,0,-100,0],"1|3|o|i":[26,15,17.9,20,-28,17],"1|3|o|i|1":[17,13,55.4,22,-60.8,18],"0|3|o|e1":[65,33,-14.3,11,10.5,14],"1|3|o|e1":[24,11,-1.7,22,-5.4,18],"0|5|i|e1":[14,9,8.6,23,-26.8,27],"1|5|i|e2":[23,7,-35.4,21,19.2,17],"3|3|i|o|0":[7,3,51.8,72,-27.2,26],"0|5|o":[6,5,43.9,29,-46.7,53],"0|5|o|o":[6,5,43.9,29,-46.7,53],"0|5|o|o|1":[6,5,43.9,29,-46.7,53],"0|5|o|e0":[5,4,40.5,35,-36,64],"0|3|o|o|1":[87,45,-15,9,5.6,12],"0|5|i|i":[8,5,4.6,31,-26.5,36],"0|5|i|i|0":[1,0,-100,0,98.3,0],"0|5|i|e2":[2,0,-100,0,96.7,2],"2|3|o|i|0":[14,4,-22.5,34,6.2,19],"3|3|o|o|1":[4,2,66.5,96,-35.9,37],"3|3|o|i":[11,3,-9.6,47,-5.6,18],"3|3|o|i|0":[7,2,-3.7,62,-7.9,24],"0|5|i|i|1":[7,5,19.6,32,-44.3,36],"1|3|o|i|0":[9,2,-52.9,31,34,26],"0|3|i|i|1":[19,11,0.3,20,-11.2,25],"0|3|i|e2":[4,3,33.4,45,-51.2,49],"1|5|i|o|0":[2,1,-2.5,98,-11.1,89],"0|5|o|e1":[1,1,61,0,-100,0],"3|3|o|i|1":[4,1,-19.7,80,-1.7,33],"2|3|o|e2":[1,0,-100,0,39,0],"0|3|o|i|0":[4,2,-10.5,52,4.7,61],"3|5":[5,0,-100,0,30.7,1],"3|5|i":[5,0,-100,0,30.7,1],"3|5|i|i":[4,0,-100,0,30.5,1],"3|5|i|i|1":[4,0,-100,0,30.5,1],"3|5|i|e2":[5,0,-100,0,30.7,1],"4|3":[13,2,-23.2,52,-1,12],"4|3|i":[13,2,-23.2,52,-1,12],"4|3|i|i":[11,2,-9.2,61,-4.2,14],"4|3|i|i|1":[8,1,-38.5,61,2.5,15],"4|3|i|e2":[10,2,-0.2,67,-6.7,16],"2|5|i|e1":[2,2,160.8,12,-100,0],"4|3|i|i|0":[3,1,68.9,169,-22,39],"4|3|i|e0":[2,0,-100,0,17.9,1],"1|3|o|e2":[4,3,49.2,50,-55.2,45],"0|5|i|o|0":[1,1,50,0,-100,0],"4|3|i|o":[2,0,-100,0,16.2,1],"4|3|i|o|1":[2,0,-100,0,16.2,1],"3|5|i|o":[1,0,-100,0,31.3,0],"3|5|i|o|1":[1,0,-100,0,31.3,0],"4|3|i|e1":[1,0,-100,0,18,0]}};
+const DT_BAND = ["under 50%", "50–60%", "60–70%", "70–80%", "80% or more"], DT_EB = ["under +15%", "+15% to +35%", "+35% or more"];
+function distRecordHTML(entered){
+  const g = entered.find(e => e.i === 8), n = entered.find(e => e.i === 9); if(!g || !n || !calcA || !calcB || !calcProps[8]) return "";
+  const mk = (1/g.dec) / (1/g.dec + 1/n.dec), b = mk < .5 ? 0 : mk < .6 ? 1 : mk < .7 ? 2 : mk < .8 ? 3 : 4, R = calcCtx.rounds === 5 ? 5 : 3, k0 = b + "|" + R;
+  const v1 = calcCtx.v1 && calcCtx.v1[8] ? calcCtx.v1[8][1] : null, v2 = calcProps[8][1];
+  const s1 = v1 == null ? null : v1 < mk ? "i" : "o", s2 = v2 < mk ? "i" : "o", vet = Math.min(calcA.w + calcA.l, calcB.w + calcB.l) >= 4 ? 1 : 0;
+  const side = s => s === "i" ? "ends inside" : "goes the distance", list = [[`Books ${DT_BAND[b]} to go the distance`, k0]];
+  if(s1){ const e1 = s1 === "i" ? (1 - v1) * n.dec - 1 : v1 * g.dec - 1, eb = e1 < .15 ? 0 : e1 < .35 ? 1 : 2;
+    list.push([`+ Classic v1 says ${side(s1)}`, `${k0}|${s1}`], [`+ 2.0 ${s2 === s1 ? "also says" : "says"} ${side(s2)}`, `${k0}|${s1}|${s2}`],
+      [vet ? `+ both fighters 4+ UFC fights` : `+ a fighter with under 4 UFC fights`, `${k0}|${s1}|${s2}|${vet}`],
+      [`Classic v1 says ${side(s1)} at a ${DT_EB[eb]} edge`, `${k0}|${s1}|e${eb}`]); }
+  const cell = (w, l, r, pm) => `<span class="rec">${w}-${l}</span><span class="${r <= -10 ? "neg" : r >= 10 ? "pos" : "flat"}">${trPct(r)}</span> <span class="pm">±${pm}</span>`;
+  const ok = [], rows = list.map(([lab, k]) => { const c = DIST_TABLE.t[k];
+    if(!c || c[0] < 15) return `<tr><td>${lab}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
+    ok.push(c); return `<tr><td>${lab}</td><td>${c[0]}</td><td>${cell(c[1], c[0] - c[1], c[2], c[3])}</td><td>${cell(c[0] - c[1], c[1], c[4], c[5])}</td></tr>`; }).join("");
+  const ins = ok.map(c => c[2]), lng = ok.map(c => c[4]), luck = (I, J) => ok.some(c => Math.abs(c[I]) < c[J]) ? " — but inside its ± (could be luck)" : "";
+  const read = !ok.length ? "Too few past fights like this to tell."
+    : ins.every(x => x <= 0) && lng.every(x => x <= 0) ? `Both sides lost in every match — <b>not a bet</b>.`
+    : ins.every(x => x > 0) && lng.every(x => x <= 0) ? `Ends inside made money in every match${luck(2, 3)}.`
+    : lng.every(x => x > 0) && ins.every(x => x <= 0) ? `Goes the distance made money in every match${luck(4, 5)}.`
+    : `Mixed — neither side won in every match.`;
+  return `<div class="vtr"><div class="vtrb vtrd"><h4>Distance · goes the distance ${decAm(g.dec)} / ends inside ${decAm(n.dec)} · books ${Math.round(mk * 100)}% it goes</h4>` +
+    `<div class="sub">Past fights like this, 2021–26, at over/under ${R === 5 ? "4.5" : "2.5"} rounds (the closest bet with price history), $1 a bet</div>` +
+    `<table><tr><th>Past fights like this</th><th>Fights</th><th>Ends inside</th><th>Goes long</th></tr>${rows}</table><div class="read">${read}</div></div></div>`;
 }
 // probability -> American moneyline, rounded to the nearest 5 like a sportsbook
 const amOdds = p => {
@@ -3608,7 +3641,7 @@ $("go").onclick = () => {
     `</div>`;
   $("tape").innerHTML = header + tapeHtml + scoreHtml;
 
-  renderCalc(propsFor(m, probA, A, B), A, B, { notice: sn, v1: v1WithOU(v1PropsFor(t, blend(t.A/N, A, B), A, B), t, nRounds) });
+  renderCalc(propsFor(m, probA, A, B), A, B, { notice: sn, rounds: nRounds, v1: v1WithOU(v1PropsFor(t, blend(t.A/N, A, B), A, B), t, nRounds) });
 
   $("result").classList.remove("hidden");
   $("result").scrollIntoView({behavior:"smooth"});
