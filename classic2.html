@@ -97,9 +97,7 @@
   .calctable{width:100%; border-collapse:collapse; font-size:13px;}
   .calctable th{color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.6px; text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
   .calctable td{padding:4px 8px; border-bottom:1px solid var(--line);}
-  .calctable tr.g-meth, .calctable tr.g-dc{display:none;}
-  .calctable.show-meth tr.g-meth, .calctable.show-dc tr.g-dc, .calctable tr.has{display:table-row;}
-  .calctable tr.g-meth td:first-child, .calctable tr.g-dc td:first-child{color:#c3c7d6;}
+  .calctable tr.g-meth, .calctable tr.g-dc{display:none !important;} /* method props + double chance: removed 2026-12-08 */
   .calctable .short{display:none;}
   .oddsin{width:76px; height:28px; padding:0 8px; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; font-size:13px; font-family:inherit;}
   .oddsin:focus{border-color:var(--gold); outline:none;}
@@ -223,8 +221,6 @@
       <tbody id="calcBody"></tbody>
     </table></div>
     <div class="more">
-      <button class="chip" id="tgMeth" aria-pressed="false">+ Method props</button>
-      <button class="chip" id="tgDc" aria-pressed="false">+ Double chance</button>
       <span class="hint">Type your book's odds in any row</span>
     </div>
   </div>
@@ -261,7 +257,7 @@
     <li><b>"Classic v1: TAKE" badge (added Nov 17, 2026).</b> The row Classic v1 would bet at the prices you typed gets a gold badge, so you can see where the two agree without switching pages. It is v1's own call (its original model and rules, unchanged), not a 2.0 recommendation: v1's underdog and distance TAKEs lost money in testing (underdog edges −5.8%; when the two disagree on the distance side, v1's side lost 14.7%).</li>
     <li><b>Short underdogs (added Nov 17, 2026).</b> An underdog priced +100 to +149 with a 25–50% model edge (both fighters 4+ UFC fights) went 49–41 (+22.9%) when bet at the <b>opening line</b> in 2021–26, with no losing year; 66 of 90 got shorter by fight time. Picked at closing prices the same rule lost 8.3%. So it is a small stake (about 1%), only while the price is still near where it opened. This pattern was found after looking at the results: promising, not proven. Longer underdogs (+150 and up) with big edges lost (−40.7% at the opener).</li>
     <li><b>Distance rows in a PASS THIS FIGHT fight stay info only.</b> Inside those fights the same lean went 30–29 (+6.4% on 59 bets; the goes-the-distance side 20–18, −1.0%) — too few bets to trust.</li>
-    <li><b>Method props are information only.</b> There is no price history to test them, so 2.0 never recommends one.</li>
+    <li><b>Method props removed (Dec 8, 2026).</b> On 343 past cards of real method-prop prices (2021–26), KO, submission and decision bets lost money at every model edge, so they are no longer shown.</li>
     <li><b>Kept from v1 because they tested well:</b> PASS THIS FIGHT (those would-be bets lost 16–45%), LEAN PASS on fighters with under 4 UFC fights (those picks lost 2–29%), and passing on edges above 50%.</li>
     <li><b>Experience: one line, 4 UFC fights.</b> Favorite edges where both fighters have 4+ UFC fights went 110–59 (+11.4%). With a 1–3-fight fighter in the fight they went 67–47 (−1.2%), so those are LEAN PASS. Single fight counts look all over the place (1 fight −1%, 4 fights −7%) only because each holds 20–55 bets; pooled, the line at 4 holds.</li>
     <li><b>Fade rule: only against 3-fight newcomers.</b> When the model's pick is the veteran and the newcomer has exactly 3 UFC fights, the model badly underrates the newcomer: fading those picks went 43–9 (+20.7% at closing prices, +30% at opening, up 5 of 6 years; a random group that size does this badly 0.03% of the time). Fades of 1- and 2-fight newcomers lost (−2.5%, −6.6%) and debuts were never tested, so those say skip. When the pick is the newcomer, or both are newcomers, it also says skip.</li>
@@ -3758,16 +3754,9 @@ function showTab(t){
   PANES.forEach(k => $("pane-"+k).classList.toggle("hidden", k !== t));
 }
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-// the method and double-chance rows stay folded until asked for; the choice is remembered. A row with a typed price always shows.
-function showGroups(){
-  const tb = $("calcTable"); tb.classList.toggle("show-meth", UI.meth); tb.classList.toggle("show-dc", UI.dc);
-  [["tgMeth", UI.meth, "Method props"], ["tgDc", UI.dc, "Double chance"]].forEach(([id, on, lab]) => {
-    const b = $(id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = (on ? "− " : "+ ") + lab; });
-  try { localStorage.setItem("ufcsim.classicRows", JSON.stringify({ meth:UI.meth, dc:UI.dc })); } catch(e){}
-}
-$("tgMeth").onclick = () => { UI.meth = !UI.meth; showGroups(); };
-$("tgDc").onclick = () => { UI.dc = !UI.dc; showGroups(); };
-showGroups();
+// (2026-12-08, user: "remove method props from all sims") the method-prop and double-chance rows are gone for good -- 343 past
+// cards of real method-prop prices lost money at every model edge (ufc-data/v2/tests/method-bt.mjs). The rows are still built
+// (so row numbers stay the same) but never shown, so no price can be typed on them.
 // inside the site's Classic overlay the title row is redundant (the overlay has its own bar)
 try { if(window.self !== window.top) document.documentElement.classList.add("embedded"); } catch(e){ try { document.documentElement.classList.add("embedded"); } catch(e2){} }
 

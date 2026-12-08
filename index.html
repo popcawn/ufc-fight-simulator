@@ -223,6 +223,7 @@
   .calctable.g-me tr.ml, .calctable.g-me tr.dc, .calctable.g-me tr.dc-head,
   .calctable.g-dc tr.ml, .calctable.g-dc tr.me, .calctable.g-dc tr.dc-head,
   .calctable.g-all.dc-off tr.dc{display:none;}
+  .calctable tr.gone{display:none !important;} /* method props + double chance: removed 2026-12-08 (lost money in every backtest) */
   tr.dc-head td{padding:4px 6px 2px; height:auto;}
   .linkbtn{background:none; border:none; color:var(--dim); font-size:var(--f1); font-weight:650; letter-spacing:.07em; text-transform:uppercase; padding:0; cursor:pointer;}
   /* holds the verdict's space until odds are entered, so nothing jumps; doubles as the "enter odds" hint */
@@ -603,12 +604,12 @@
           <div class="anchornote" id="autoOdds"></div>
           <div class="anchornote" id="c20note"></div>
           <div class="anchornote" id="anchorNote"></div>
-          <p class="legend"><b>Reading the table.</b> A green EV is a bet the verdict backs, and BEST marks the best single bet. An amber EV is an edge the verdict passes on (unanchored, thin data, weight change, over 20%, suspect). Fair % is dim until both moneylines anchor it to the market. Props (method, distance, double chance) are reference only: on 1,787 real round lines the books beat the model. The anchor's backtest is under Track record. Model-based suggestion, not financial advice. Lines move and the model has blind spots, so bet only what you can afford to lose.</p>
+          <p class="legend"><b>Reading the table.</b> A green EV is a bet the verdict backs, and BEST marks the best single bet. An amber EV is an edge the verdict passes on (unanchored, thin data, weight change, over 20%, suspect). Fair % is dim until both moneylines anchor it to the market. Distance and rounds rows are reference only: on 1,787 real round lines the books beat the model. Method props and double chance were removed (Dec 2026): they lost money in every test. The anchor's backtest is under Track record. Model-based suggestion, not financial advice. Lines move and the model has blind spots, so bet only what you can afford to lose.</p>
         </div>
       </div>
       <div class="verdict-box hidden" id="verdictBox"></div>
       <div class="fit-reserve" id="fitReserve" aria-hidden="true"><div class="verdict-box take"><span class="vh">TAKE THIS BET</span><b>Makhachev · KO or sub</b> at your entered odds — <b>+6.4% EV</b>, hits ~31%. Suggested stake ~<b>$12.00 · 1.2% of bankroll</b> (¼-Kelly, capped at 3%). The other 2 green rows are on the same fight — treat them as one position, don't stack.</div></div>
-      <div class="seg" id="ocSeg" aria-label="Which outcome rows to show"><button data-g="all">All</button><button data-g="me">Method &amp; distance</button><button data-g="dc">Double chance</button></div>
+      <div class="seg" id="ocSeg" aria-label="Which outcome rows to show"><button data-g="all">All</button><button data-g="me">Distance</button></div>
       <div class="tblwrap"><table class="calctable" id="calcTable">
         <thead><tr><th>Outcome</th><th>Fair %</th><th>Fair odds</th><th>Book odds</th><th>Mkt %</th><th>EV</th></tr></thead>
         <tbody id="calcBody"></tbody>
@@ -1786,8 +1787,11 @@ function renderCalc(props, A, B, t){
     `<td><input class="oddsin" data-i="${i}" placeholder="—"></td>`+
     `<td class="mktcell" id="mkt${i}">—</td><td class="evcell" id="ev${i}">—</td></tr>`).join("");
   // insert the collapsible "Double chance" header before the first double-chance row
-  const firstDc = $("row10"); if(firstDc){ const tr = document.createElement("tr"); tr.className = "dc-head"; tr.innerHTML = '<td colspan="6"><button class="linkbtn" id="dcToggle"></button></td>'; firstDc.parentNode.insertBefore(tr, firstDc); }
-  for(let i = 0; i < props.length; i++){ const r = $("row"+i); if(r) r.classList.add(ocOf(i)); }
+  // (2026-12-08) no "Double chance" header row: method props and double chance were removed from the table
+  // (2026-12-08, user: "remove method props from all sims") method props (rows 2-7) and double chance (10-15) are hidden for good:
+  // 343 past cards of real method-prop prices (ufc-data/v2/tests/method-bt.mjs) lost money at every model edge. Still computed (the
+  // rows keep their numbers so nothing else shifts), never shown, so no price can be typed and no bet made on them.
+  for(let i = 0; i < props.length; i++){ const r = $("row"+i); if(r){ r.classList.add(ocOf(i)); if((i >= 2 && i <= 7) || (i >= 10 && i <= 15)) r.classList.add("gone"); } }
   if($("dcToggle")) $("dcToggle").addEventListener("click", () => { setDc(!dcOff, true); fitDash(); });
   setDc(dcOff, false); setOc(ocG, false);
   document.querySelectorAll("#calcBody .oddsin").forEach(inp => inp.addEventListener("input", computeVerdict));
@@ -2196,7 +2200,7 @@ $("themeBtn").onclick = () => { themeNow = themeNow === "auto" ? "light" : theme
 let ocG = "ml"; // the Call view shows the moneyline rows; All odds shows the rest
 const ocPhone = () => typeof innerWidth === "number" && innerWidth <= 760;
 const ocOf = i => i < 2 ? "ml" : i < 10 ? "me" : "dc";
-function setOc(g, remember){ if(!g) g = "ml"; if(g === "all" && ocPhone()) g = "me"; ocG = g;
+function setOc(g, remember){ if(!g) g = "ml"; if(g === "dc") g = "me"; // the double-chance view is gone if(g === "all" && ocPhone()) g = "me"; ocG = g;
   const t = $("calcTable"); ["g-ml", "g-me", "g-dc", "g-all"].forEach(c => t.classList.remove(c)); t.classList.add("g-" + g); $("result").setAttribute("data-oc", g);
   if(document.querySelectorAll) document.querySelectorAll("#ocSeg button").forEach(b => b.classList.toggle("on", b.dataset.g === g));
 }

@@ -84,9 +84,7 @@
   .calctable{width:100%; border-collapse:collapse; font-size:13px;}
   .calctable th{color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.6px; text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
   .calctable td{padding:4px 8px; border-bottom:1px solid var(--line);}
-  .calctable tr.g-meth, .calctable tr.g-dc{display:none;}
-  .calctable.show-meth tr.g-meth, .calctable.show-dc tr.g-dc, .calctable tr.has{display:table-row;}
-  .calctable tr.g-meth td:first-child, .calctable tr.g-dc td:first-child{color:#c3c7d6;}
+  .calctable tr.g-meth, .calctable tr.g-dc{display:none !important;} /* method props + double chance: removed 2026-12-08 */
   .calctable .short{display:none;}
   .oddsin{width:76px; height:28px; padding:0 8px; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; font-size:13px; font-family:inherit;}
   .oddsin:focus{border-color:var(--gold); outline:none;}
@@ -207,8 +205,6 @@
       <tbody id="calcBody"></tbody>
     </table></div>
     <div class="more">
-      <button class="chip" id="tgMeth" aria-pressed="false">+ Method props</button>
-      <button class="chip" id="tgDc" aria-pressed="false">+ Double chance</button>
       <span class="hint">Type your book's odds in any row</span>
     </div>
   </div>
@@ -3503,16 +3499,9 @@ function showTab(t){
   PANES.forEach(k => $("pane-"+k).classList.toggle("hidden", k !== t));
 }
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-// the method and double-chance rows stay folded until asked for; the choice is remembered. A row with a typed price always shows.
-function showGroups(){
-  const tb = $("calcTable"); tb.classList.toggle("show-meth", UI.meth); tb.classList.toggle("show-dc", UI.dc);
-  [["tgMeth", UI.meth, "Method props"], ["tgDc", UI.dc, "Double chance"]].forEach(([id, on, lab]) => {
-    const b = $(id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = (on ? "− " : "+ ") + lab; });
-  try { localStorage.setItem("ufcsim.classicRows", JSON.stringify({ meth:UI.meth, dc:UI.dc })); } catch(e){}
-}
-$("tgMeth").onclick = () => { UI.meth = !UI.meth; showGroups(); };
-$("tgDc").onclick = () => { UI.dc = !UI.dc; showGroups(); };
-showGroups();
+// (2026-12-08, user: "remove method props from all sims") the method-prop and double-chance rows are gone for good -- 343 past
+// cards of real method-prop prices lost money at every model edge (ufc-data/v2/tests/method-bt.mjs). The rows are still built
+// (so row numbers stay the same) but never shown, so no price can be typed on them.
 // inside the site's Classic overlay the title row is redundant (the overlay has its own bar)
 try { if(window.self !== window.top) document.documentElement.classList.add("embedded"); } catch(e){ try { document.documentElement.classList.add("embedded"); } catch(e2){} }
 
