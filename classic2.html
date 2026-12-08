@@ -3486,21 +3486,21 @@ function trNow(nowMs){
   const days = Math.round((day(Date.parse(f.t)) - day(nowMs == null ? Date.now() : nowMs)) / 864e5);
   return days < 0 ? null : days >= 8 ? "early" : days >= 6 ? "sunday" : days >= 1 ? "tuesday" : "fightday";
 }
+// (2026-12-08, user: "does day of the week matter that much? i rather see total") one TOTAL row: the three betting times are
+// mostly the same fights at slightly different prices, so they are added up (Sunday + Tuesday + fight day). ± = the bets-weighted
+// average of the three ±'s, not the pooled one -- the same fights counted three times are not three times the evidence.
 function trRender(F, cls, e, sub, cellOf, minN){
-  const now = trNow(), cells = TR_WHEN.map(([w, lab]) => [w, lab, cellOf(w)]);
-  const rows = cells.map(([w, lab, c]) => { const nowTag = w === now ? " ◂ now" : "";
-    if(!c || c[0] < minN) return `<tr${w === now ? ' class="now"' : ""}><td>${lab}${nowTag}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
-    const cl = c[2] <= -10 ? "neg" : c[2] >= 10 ? "pos" : "flat";
-    return `<tr${w === now ? ' class="now"' : ""}><td>${lab}${nowTag}</td><td>${c[0]}</td><td>${c[1]}-${c[0] - c[1]}</td><td class="${cl}">${trPct(c[2])} <span class="pm">±${c[3]}</span></td></tr>`; }).join("");
-  const ok = cells.map(x => x[2]).filter(c => c && c[0] >= minN), r = ok.map(c => c[2]);
-  const read = !ok.length ? "Too few past bets like this to tell."
-    : r.every(x => x <= -10) ? `Lost at every betting time — <b>not a bet</b>.`
-    : r.every(x => x >= 10) ? `Made money at every betting time.`
-    : r.every(x => Math.abs(x) < 10) ? `About break-even — no edge either way.`
-    : `Mixed — depends on when it was bet.`;
+  const now = trNow(), C = TR_WHEN.map(([w]) => cellOf(w)).filter(Boolean);
+  const n = C.reduce((a, c) => a + c[0], 0), w = C.reduce((a, c) => a + c[1], 0), most = Math.max(0, ...C.map(c => c[0]));
+  const r = n ? C.reduce((a, c) => a + c[0] * c[2], 0) / n : 0, pm = n ? Math.round(C.reduce((a, c) => a + c[0] * c[3], 0) / n) : 0;
+  const row = most < minN ? `<tr><td>All of fight week</td><td>${n}</td><td colspan="2">too few to tell</td></tr>`
+    : `<tr><td>All of fight week</td><td>${n}</td><td>${w}-${n - w}</td><td class="${r <= -10 ? "neg" : r >= 10 ? "pos" : "flat"}">${trPct(r)} <span class="pm">±${pm}</span></td></tr>`;
+  const read = most < minN ? "Too few past bets like this to tell."
+    : r > 0 ? (r >= pm ? "Made money." : "Made money, but inside its ± (could be luck).")
+    : -r >= pm ? "Lost money — <b>not a bet</b>." : "Lost money, but inside its ± — <b>not a bet</b>.";
   return `<div class="vtrb"><h4><span class="${cls}">${F.name}</span> ${decAm(e.dec)} · model edge ${e.ev >= 0 ? "+" : "−"}${Math.abs(Math.round(e.ev * 100))}%</h4>` +
-    `<div class="sub">${sub}</div>` +
-    `<table><tr><th>Bet placed</th><th>Bets</th><th>Record</th><th>Return</th></tr>${rows}</table><div class="read">${read}</div>` +
+    `<div class="sub">${sub} · bet Sunday, Tuesday and fight day, added up</div>` +
+    `<table><tr><th>Bet placed</th><th>Bets</th><th>Record</th><th>Return</th></tr>${row}</table><div class="read">${read}</div>` +
     (now === "early" ? `<div class="sub">Fight is more than a week away — these are fight-week bets; none were placed this early. Check again fight week.</div>` : "") + `</div>`;
 }
 function trBox(F, cls, e){
