@@ -80,7 +80,7 @@
   .vtrb td{text-align:right; padding:4px; color:var(--text);} .vtrb td:first-child{text-align:left; color:var(--dim);}
   .vtrb tr.now td{background:rgba(255,255,255,.04);} .vtrb tr.now td:first-child{color:var(--text);}
   .vtrb .pos{color:var(--green); font-weight:700;} .vtrb .neg{color:var(--redt); font-weight:700;} .vtrb .flat{color:var(--text); font-weight:700;}
-  .vtr .vtrd{grid-column:1/-1;} .vtrd td .rec{display:block; color:var(--dim); font-weight:400;}
+  .vtr .vtrd{grid-column:1/-1;} .vtrd td .rec{display:block; color:var(--dim); font-weight:400; white-space:nowrap;}
   .vtrb .pm{color:var(--dim); font-weight:400; font-size:11px;} .vtrb .read{margin-top:6px; font-size:12px; color:var(--text);}
 
   /* tabs */
@@ -3525,22 +3525,27 @@ function distRecordHTML(entered){
   const s1 = v1 == null ? null : v1 < mk ? "i" : "o", s2 = v2 < mk ? "i" : "o", vet = Math.min(calcA.w + calcA.l, calcB.w + calcB.l) >= 4 ? 1 : 0;
   const side = s => s === "i" ? "ends inside" : "goes the distance", list = [[`Books ${DT_BAND[b]} to go the distance`, k0]];
   if(s1){ const e1 = s1 === "i" ? (1 - v1) * n.dec - 1 : v1 * g.dec - 1, eb = e1 < .15 ? 0 : e1 < .35 ? 1 : 2;
-    list.push([`+ Classic v1 says ${side(s1)}`, `${k0}|${s1}`], [`+ 2.0 ${s2 === s1 ? "also says" : "says"} ${side(s2)}`, `${k0}|${s1}|${s2}`],
+    list.push([`+ Classic v1 says ${side(s1)} (${(v1 * 100).toFixed(1)}% it goes)`, `${k0}|${s1}`], [`+ 2.0 ${s2 === s1 ? "also says" : "says"} ${side(s2)} (${(v2 * 100).toFixed(1)}% it goes)`, `${k0}|${s1}|${s2}`],
       [vet ? `+ both fighters 4+ UFC fights` : `+ a fighter with under 4 UFC fights`, `${k0}|${s1}|${s2}|${vet}`],
       [`Classic v1 says ${side(s1)}, its edge ${e1 >= 0 ? "+" : "−"}${Math.abs(Math.round(e1 * 100))}% (past edges ${DT_EB[eb]})`, `${k0}|${s1}|e${eb}`]); }
   const cell = (w, l, r, pm) => `<span class="rec">${w}-${l}</span><span class="${r <= -10 ? "neg" : r >= 10 ? "pos" : "flat"}">${trPct(r)}</span> <span class="pm">±${pm}</span>`;
-  const ok = [], rows = list.map(([lab, k]) => { const c = DIST_TABLE.t[k];
-    if(!c || c[0] < 15) return `<tr><td>${lab}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
-    ok.push(c); return `<tr><td>${lab}</td><td>${c[0]}</td><td>${cell(c[1], c[0] - c[1], c[2], c[3])}</td><td>${cell(c[0] - c[1], c[1], c[4], c[5])}</td></tr>`; }).join("");
+  // (2026-12-08, user: "should the rows that apply be highlighted?") every row applies -- each adds one more fact this fight
+  // shares; the narrowest stacked row with 15+ fights is the closest match and gets the "now" shading
+  let best = -1; list.slice(0, 4).forEach(([, k], j) => { const c = DIST_TABLE.t[k]; if(c && c[0] >= 15) best = j; });
+  const ok = [], rows = list.map(([lab, k], j) => { const c = DIST_TABLE.t[k], tr = j === best ? '<tr class="now">' : "<tr>"; if(j === best) lab += " ◂ closest match";
+    if(!c || c[0] < 15) return `${tr}<td>${lab}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
+    ok.push(c); return `${tr}<td>${lab}</td><td>${c[0]}</td><td>${cell(c[1], c[0] - c[1], c[2], c[3])}</td><td>${cell(c[0] - c[1], c[1], c[4], c[5])}</td></tr>`; }).join("");
   const ins = ok.map(c => c[2]), lng = ok.map(c => c[4]), luck = (I, J) => ok.some(c => Math.abs(c[I]) < c[J]) ? " — but inside its ± (could be luck)" : "";
   const read = !ok.length ? "Too few past fights like this to tell."
     : ins.every(x => x <= 0) && lng.every(x => x <= 0) ? `Both sides lost in every match — <b>not a bet</b>.`
     : ins.every(x => x > 0) && lng.every(x => x <= 0) ? `Ends inside made money in every match${luck(2, 3)}.`
     : lng.every(x => x > 0) && ins.every(x => x <= 0) ? `Goes the distance made money in every match${luck(4, 5)}.`
     : `Mixed — neither side won in every match.`;
-  return `<div class="vtr"><div class="vtrb vtrd"><h4>Distance · goes the distance ${decAm(g.dec)} / ends inside ${decAm(n.dec)} · books ${Math.round(mk * 100)}% it goes</h4>` +
-    `<div class="sub">Past fights like this, 2021–26, at over/under ${R === 5 ? "4.5" : "2.5"} rounds (the closest bet with price history), $1 a bet</div>` +
-    `<table><tr><th>Past fights like this</th><th>Fights</th><th>Ends inside</th><th>Goes long</th></tr>${rows}</table><div class="read">${read}</div></div></div>`;
+  return `<div class="vtr"><div class="vtrb vtrd"><h4>Distance · goes the distance ${decAm(g.dec)} / ends inside ${decAm(n.dec)} · books ${(mk * 100).toFixed(1)}% it goes</h4>` +
+    `<div class="sub">Past fights like this, 2021–26, at over/under ${R === 5 ? "4.5" : "2.5"} rounds (the closest bet with price history), $1 a bet. Each + row keeps the row above and adds one more thing this fight shares.</div>` +
+    `<table><tr><th>Past fights like this</th><th>Fights</th><th>Ends inside</th><th>Goes long</th></tr>${rows}</table><div class="read">${read}</div>` +
+    // (2026-12-08) Green-Gordon: v1 40.5-40.8% vs books 40.6% -- its side flipped between runs and took rows 2-5 with it
+    (v1 != null && Math.abs(v1 - mk) < .02 ? `<div class="sub" style="color:var(--gold); margin:6px 0 0;">Classic v1 is within 2 points of the books (${(v1 * 100).toFixed(1)}% vs ${(mk * 100).toFixed(1)}%), so its side can flip each time you hit Simulate, and every row below the first flips with it.</div>` : "") + `</div></div>`;
 }
 // probability -> American moneyline, rounded to the nearest 5 like a sportsbook
 const amOdds = p => {
