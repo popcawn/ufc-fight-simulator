@@ -3527,7 +3527,7 @@ function distRecordHTML(entered){
   if(s1){ const e1 = s1 === "i" ? (1 - v1) * n.dec - 1 : v1 * g.dec - 1, eb = e1 < .15 ? 0 : e1 < .35 ? 1 : 2;
     list.push([`+ Classic v1 says ${side(s1)}`, `${k0}|${s1}`], [`+ 2.0 ${s2 === s1 ? "also says" : "says"} ${side(s2)}`, `${k0}|${s1}|${s2}`],
       [vet ? `+ both fighters 4+ UFC fights` : `+ a fighter with under 4 UFC fights`, `${k0}|${s1}|${s2}|${vet}`],
-      [`Classic v1 says ${side(s1)} at a ${DT_EB[eb]} edge`, `${k0}|${s1}|e${eb}`]); }
+      [`Classic v1 says ${side(s1)}, its edge ${e1 >= 0 ? "+" : "−"}${Math.abs(Math.round(e1 * 100))}% (past edges ${DT_EB[eb]})`, `${k0}|${s1}|e${eb}`]); }
   const cell = (w, l, r, pm) => `<span class="rec">${w}-${l}</span><span class="${r <= -10 ? "neg" : r >= 10 ? "pos" : "flat"}">${trPct(r)}</span> <span class="pm">±${pm}</span>`;
   const ok = [], rows = list.map(([lab, k]) => { const c = DIST_TABLE.t[k];
     if(!c || c[0] < 15) return `<tr><td>${lab}</td><td>${c ? c[0] : 0}</td><td colspan="2">too few to tell</td></tr>`;
