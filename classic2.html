@@ -252,7 +252,7 @@
     <li><b>Method and distance split: rebuilt.</b> Scored on 2,439 real fights (2021–26, each year predicted only from earlier fights), v1's six-way split (who wins &times; KO / submission / decision) had a log-loss of 2.11 — worse than a blind guess (about 1.70). The 2.0 split scores 1.60 and is better in both halves of the test. v1 said fights go the distance 42% of the time (real: 50%), and could show a fighter at 0.0% to win by decision.</li>
     <li><b>Distance now leans on each fighter's own record.</b> How often each fighter's UFC fights have gone to a decision predicts distance far better than the simulation does. When 2.0 says 20–30%, fights went the distance 29% of the time (v1: said 26%, real 40%).</li>
     <li><b>Favorites vs underdogs.</b> At real prices (2021–25 closing lines, 2026 DraftKings/FanDuel), favorites the model liked more than the book went 110–59 (+11.4%). Underdog edges went 186–334 (−5.8%): they won 36% of the time, the book's number, not the model's 47%. So 2.0 calls only the favorites a TAKE.</li>
-    <li><b>Distance bets.</b> With v1's numbers, round-total bets lost 6.2% (1,324 bets). With 2.0's numbers the same bets lost 2.6% overall — but edges of 4–20% in fights where both fighters have 4+ UFC fights went 161–149 (+15.8%, up in 5 of 6 seasons). That is a LEAN at a small stake, not a proven bet: the test used over/under 2.5 rounds (4.5 in five-rounders), not the exact distance prop, and the books still out-predict the model overall.</li>
+    <li><b>Distance bets.</b> With v1's numbers, round-total bets lost 6.2% (1,324 bets). With 2.0's numbers the same bets lost 2.6% overall — but edges of 4–20% in fights where both fighters have 4+ UFC fights went 161–149 (+15.8%, up in 5 of 6 seasons). That is a LEAN at a small stake, not a proven bet: the test used over/under 2.5 rounds (4.5 in five-rounders), not the exact distance prop, and the books still out-predict the model overall. <b>Real prices (Dec 8, 2026):</b> on 343 past cards of real "goes the distance" prices, the lean on that row went 109–129 (+1.8%, about break-even) and the "ends inside" side lost (−7.7%), so <b>Ends inside the distance</b> is no longer a lean.</li>
     <li><b>Over / Under rounds rows (added Nov 17, 2026).</b> Type the book's total-rounds line here (2.5 in a 3-round fight, 4.5 in a 5-rounder; check "5 rounds" for main events). This is the market the distance lean was tested on (161–149, +15.8%), so the same rule applies: a LEAN at a 4–20% edge with 4+ UFC fights each. "Goes the distance" is a different bet: a fight that ends in round 3 is over 2.5 rounds but did not go the distance. Other lines (1.5, 3.5) are not shown; they were never tested.</li>
     <li><b>"Classic v1: TAKE" badge (added Nov 17, 2026).</b> The row Classic v1 would bet at the prices you typed gets a gold badge, so you can see where the two agree without switching pages. It is v1's own call (its original model and rules, unchanged), not a 2.0 recommendation: v1's underdog and distance TAKEs lost money in testing (underdog edges −5.8%; when the two disagree on the distance side, v1's side lost 14.7%).</li>
     <li><b>Short underdogs (added Nov 17, 2026).</b> An underdog priced +100 to +149 with a 25–50% model edge (both fighters 4+ UFC fights) went 49–41 (+22.9%) when bet at the <b>opening line</b> in 2021–26, with no losing year; 66 of 90 got shorter by fight time. Picked at closing prices the same rule lost 8.3%. So it is a small stake (about 1%), only while the price is still near where it opened. This pattern was found after looking at the results: promising, not proven. Longer underdogs (+150 and up) with big edges lost (−40.7% at the opener).</li>
@@ -3348,11 +3348,15 @@ function verdictFor(entered, A, B, pA, ctx){
   });
   const isML = e => e.i <= 1, isDist = e => e.i === 8 || e.i === 9 || e.i === 16 || e.i === 17; // 16/17 = over/under rounds
   const ml = entered.filter(e => isML(e) && e.tag === "take").sort((a,b) => b.ev - a.ev)[0];
-  // distance rows: a lean only inside the tested window (4-20% edge, both fighters with 4+ UFC fights)
-  const lean = lowData ? null : entered.filter(e => isDist(e) && e.ev >= 0.04 && e.ev <= 0.20).sort((a,b) => b.ev - a.ev)[0];
+  // distance rows: a lean only inside the tested window (4-20% edge, both fighters with 4+ UFC fights) -- never on Ends inside (row 9):
+  // on real distance-prop prices (2026-12-08, 343 past cards, tests/method-bt.mjs) the "doesn't go" side lost at every edge (-7.7% here)
+  const lean = lowData ? null : entered.filter(e => isDist(e) && e.i !== 9 && e.ev >= 0.04 && e.ev <= 0.20).sort((a,b) => b.ev - a.ev)[0];
   const leanIndex = lean ? lean.i : null;
   const leanStake = e => Math.min(1.5, 12.5 * e.kelly).toFixed(1);
-  const leanRec = `Distance edges like this (4–20%, both fighters with 4+ UFC fights) went 161–149 (+15.8%) in the 2021–26 test, up in 5 of 6 seasons. That test used over/under 2.5 rounds (4.5 in five-rounders), not this exact prop — promising, not proven.`;
+  // (2026-12-08, user: "yes do both") the Goes-the-distance row quotes its REAL-price record; the over/under rows keep the test run on them
+  const leanRec = !lean ? "" : lean.i === 8
+    ? `On real "goes the distance" prices (343 past cards, 2021–26) this lean went 109–129 (+1.8%) — about break-even, up some years and down others. Small stake or skip.`
+    : `On over/under rounds lines, distance edges like this (4–20%, both fighters with 4+ UFC fights) went 161–149 (+15.8%) in the 2021–26 test; a later re-test that judged each fight only from earlier ones gave +7.8% on 211 bets — promising, not proven.`;
 
   if(ml){
     const me = ml.i === 0 ? A : B, opp = ml.i === 0 ? B : A, nMe = me.w + me.l, nOpp = opp.w + opp.l;
@@ -3400,6 +3404,9 @@ function verdictFor(entered, A, B, pA, ctx){
   const bigDist = entered.find(e => isDist(e) && e.ev > 0.20);
   if(bigDist) return { status:"pass", title:"PASS", short:`Distance edges above 20% did not hold up in testing.`, body:
     `<b>${bigDist.label}</b> shows +${(bigDist.ev*100).toFixed(0)}%, but distance edges above 20% did not hold up in testing (and thin-data fights are excluded). Pass.` };
+  const inside = entered.find(e => e.i === 9 && e.ev > 0);   // (2026-12-08) no longer a lean: lost on real prices
+  if(inside) return { status:"pass", title:"PASS", short:`Ends inside the distance lost money on real prices.`, body:
+    `<b>${inside.label}</b> shows +${(inside.ev*100).toFixed(1)}%, but on real prices from 343 past cards (2021–26) the "doesn't go the distance" side lost at every model edge (−7.7% where this lean used to fire). Pass.` };
   if(entered.some(e => !isML(e) && !isDist(e) && e.ev > 0)) return { status:"pass", title:"NO RECOMMENDED BET", short:`Method props are info only.`, body:
     `Method props are shown for information only — there is no price history to test them against, so 2.0 never recommends one.` };
   return { status:"pass", title:"PASS", short:`No edge at these prices.`, body:`No positive expected value at these prices. The book's lines look efficient here.` };
