@@ -2647,7 +2647,7 @@ function c20View(p, pMkt, d, n){
   for(const s of [0, 1]){
     if(!(ev[s] >= 0.04 && ev[s] <= 0.50)) continue;
     if(!thin && d[s] < 2) return { back: s, kind: "take", ev: ev[s] };
-    if(!thin && d[s] < 2.5 && ev[s] >= 0.25) return { back: s, kind: "dog", ev: ev[s] };
+    // (2026-12-11, user: "yes drop it") no SHORT DOG: in 2026 it went 4-5 at the opener, 7-9 at Tuesday prices, 4-6 under the page rule (-16%)
     if(n[s] >= 4 && n[1 - s] === 3) return { back: 1 - s, kind: "fade", ev: ev[s] };
     if(thin) return { back: null, kind: null, why: "says skip (a fighter has under 4 UFC fights)" };
     return { back: null, kind: null, why: "only sees an underdog edge (unproven)" };

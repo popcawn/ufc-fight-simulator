@@ -228,7 +228,7 @@
     <li><b>Best</b> is the one row to bet if you only bet one. <b>Value</b> rows are the same fight, so treat them as one position. When the verdict says pass, positive rows are marked <b>suspect</b>.</li>
     <li>Props are estimated from the simulation's method and round mix.</li>
     <li><b>Over / Under rounds rows</b> (added Nov 17, 2026): the total-rounds line (2.5, or 4.5 with "5 rounds" checked). v1's own numbers: its "goes the distance" chance with the finishes spread over the rounds the way its simulation spreads them, and its usual verdict rules. In testing v1 rated fights about 8 points too likely to end early (52% go long vs 60% real), so its "under" calls lean the wrong way more often.</li>
-    <li><b>"Classic 2.0" badge</b> (added Nov 17, 2026): the row Classic 2.0 would bet at the prices you typed: <b>TAKE</b> (a favorite, or the fade of a 3-fight newcomer), <b>SHORT DOG</b> or <b>LEAN</b> (small stakes). It is 2.0's call, shown for comparison; it does not change any v1 number or verdict. This page has no short-notice switch, so the badge assumes neither fighter is a late replacement.</li>
+    <li><b>"Classic 2.0" badge</b> (added Nov 17, 2026): the row Classic 2.0 would bet at the prices you typed: <b>TAKE</b> (a favorite, or the fade of a 3-fight newcomer) or <b>LEAN</b> (SHORT DOG was removed Dec 11, 2026) (small stakes). It is 2.0's call, shown for comparison; it does not change any v1 number or verdict. This page has no short-notice switch, so the badge assumes neither fighter is a late replacement.</li>
     <li><b>Next opponent.</b> Type or pick a fighter and the other box switches to their next scheduled opponent. If that replaced a name, the note under the boxes has an <b>undo</b>.</li>
     <li>Model-based suggestion, not financial advice. Bet only what you can afford to lose.</li>
   </ul>
@@ -3701,11 +3701,15 @@ function verdictFor(entered, A, B, pA, ctx){
   });
   const isML = e => e.i <= 1, isDist = e => e.i === 8 || e.i === 9 || e.i === 16 || e.i === 17; // 16/17 = over/under rounds
   const ml = entered.filter(e => isML(e) && e.tag === "take").sort((a,b) => b.ev - a.ev)[0];
-  // distance rows: a lean only inside the tested window (4-20% edge, both fighters with 4+ UFC fights)
-  const lean = lowData ? null : entered.filter(e => isDist(e) && e.ev >= 0.04 && e.ev <= 0.20).sort((a,b) => b.ev - a.ev)[0];
+  // distance rows: a lean only inside the tested window (4-20% edge, both fighters with 4+ UFC fights) -- never on Ends inside (row 9):
+  // on real distance-prop prices (2026-12-08, 343 past cards, tests/method-bt.mjs) the "doesn't go" side lost at every edge (-7.7% here)
+  const lean = lowData ? null : entered.filter(e => isDist(e) && e.i !== 9 && e.ev >= 0.04 && e.ev <= 0.20).sort((a,b) => b.ev - a.ev)[0];
   const leanIndex = lean ? lean.i : null;
   const leanStake = e => Math.min(1.5, 12.5 * e.kelly).toFixed(1);
-  const leanRec = `Distance edges like this (4–20%, both fighters with 4+ UFC fights) went 161–149 (+15.8%) in the 2021–26 test, up in 5 of 6 seasons. That test used over/under 2.5 rounds (4.5 in five-rounders), not this exact prop — promising, not proven.`;
+  // (2026-12-08, user: "yes do both") the Goes-the-distance row quotes its REAL-price record; the over/under rows keep the test run on them
+  const leanRec = !lean ? "" : lean.i === 8
+    ? `On real "goes the distance" prices (343 past cards, 2021–26) this lean went 109–129 (+1.8%) — about break-even, up some years and down others. Small stake or skip.`
+    : `On over/under rounds lines, distance edges like this (4–20%, both fighters with 4+ UFC fights) went 161–149 (+15.8%) in the 2021–26 test; a later re-test that judged each fight only from earlier ones gave +7.8% on 211 bets — promising, not proven.`;
 
   if(ml){
     const me = ml.i === 0 ? A : B, opp = ml.i === 0 ? B : A, nMe = me.w + me.l, nOpp = opp.w + opp.l;
@@ -3731,12 +3735,9 @@ function verdictFor(entered, A, B, pA, ctx){
       return { status:"take", title:"TAKE THIS BET", bestIndex:ml.i, leanIndex, short:`<b>${ml.label}</b> · +${(ml.ev*100).toFixed(1)}% EV · stake about ${stake}% of bankroll.${alsoShort}`, body:
         `<b>${ml.label}</b> at your entered odds — <b>+${(ml.ev*100).toFixed(1)}% EV</b>, hits ~${Math.round(ml.prob*100)}%. Suggested stake ~<b>${stake}% of bankroll</b> (¼-Kelly, capped at 3%). Favorites the model likes more than the book went 110–59 (+11.4%) in the 2021–26 test.${also}` };
     }
-    if(ml.dec < 2.5 && ml.ev >= 0.25){
-      const stake = Math.max(0.5, Math.min(1, 12.5 * 0.10 / (ml.dec - 1))).toFixed(1);
-      return { status:"lean", title:"SHORT UNDERDOG — SMALL STAKE", bestIndex:ml.i, dogIndex:ml.i, leanIndex, short:`<b>${ml.label}</b> · +${(ml.ev*100).toFixed(1)}% · only at the opening line · stake about ${stake}% of bankroll.${alsoShort}`, body:
-        `<b>${ml.label}</b> is a short underdog (+100 to +149) with a big model edge (+${(ml.ev*100).toFixed(1)}%). In the 2021–26 test, underdogs like this went 49–41 (<b>+22.9%</b>) when bet at the <b>opening line</b>, with no losing year, and 66 of 90 got shorter by fight time. Picked at closing prices, the same rule lost 8.3%. So bet it only if the price is still about where it opened; if it has already shortened, skip. Stake ~<b>${stake}% of bankroll</b> (⅛-Kelly on an assumed +10% edge, capped at 1%). This pattern was found after looking at the results — promising, not proven.${also}` };
-    }
-    return { status:"caution", title:"UNDERDOG EDGE — NOT A PROVEN BET", bestIndex:ml.i, leanIndex, mlNote:"unproven", short:`<b>${ml.label}</b> shows +${(ml.ev*100).toFixed(1)}%, but underdog edges lost money in testing (short ones, +100 to +149 at a 25%+ edge, are the exception). Keep it small or skip.${alsoShort}`, body:
+    // (2026-12-11, user: "yes drop it") SHORT UNDERDOG removed: in 2026 the rule went 4-5 at the opener and 4-6 (-16%) under its own
+    // near-the-opener rule, so short underdogs fall through to UNDERDOG EDGE — NOT A PROVEN BET like every other underdog edge
+    return { status:"caution", title:"UNDERDOG EDGE — NOT A PROVEN BET", bestIndex:ml.i, leanIndex, mlNote:"unproven", short:`<b>${ml.label}</b> shows +${(ml.ev*100).toFixed(1)}%, but underdog edges lost money in testing (short ones included, in 2026). Keep it small or skip.${alsoShort}`, body:
       `The model has <b>${ml.label}</b> at +${(ml.ev*100).toFixed(1)}% EV. In the 2021–26 test, underdog edges like this went 186–334 (−5.8%): they won 36% of the time, which is what the books said, not the 47% the model said. They lost in 4 of 6 seasons (2022 and 2026 were up). Classic v1 calls this a TAKE; if you bet it, keep it small.${also}` };
   }
 
@@ -3753,6 +3754,9 @@ function verdictFor(entered, A, B, pA, ctx){
   const bigDist = entered.find(e => isDist(e) && e.ev > 0.20);
   if(bigDist) return { status:"pass", title:"PASS", short:`Distance edges above 20% did not hold up in testing.`, body:
     `<b>${bigDist.label}</b> shows +${(bigDist.ev*100).toFixed(0)}%, but distance edges above 20% did not hold up in testing (and thin-data fights are excluded). Pass.` };
+  const inside = entered.find(e => e.i === 9 && e.ev > 0);   // (2026-12-08) no longer a lean: lost on real prices
+  if(inside) return { status:"pass", title:"PASS", short:`Ends inside the distance lost money on real prices.`, body:
+    `<b>${inside.label}</b> shows +${(inside.ev*100).toFixed(1)}%, but on real prices from 343 past cards (2021–26) the "doesn't go the distance" side lost at every model edge (−7.7% where this lean used to fire). Pass.` };
   if(entered.some(e => !isML(e) && !isDist(e) && e.ev > 0)) return { status:"pass", title:"NO RECOMMENDED BET", short:`Method props are info only.`, body:
     `Method props are shown for information only — there is no price history to test them against, so 2.0 never recommends one.` };
   return { status:"pass", title:"PASS", short:`No edge at these prices.`, body:`No positive expected value at these prices. The book's lines look efficient here.` };
